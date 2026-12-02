@@ -59,11 +59,14 @@ html[data-theme="gold"] .big.grn{color:#04200f}html[data-theme="gold"] .big.red{
 html[data-theme="gold"] .lh.grn{color:#04200f}html[data-theme="gold"] .lh.grn .ic{color:#04200f}
 .lh .th{flex:1;font-weight:800;font-size:1.125rem;text-align:center;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lb{flex:1;overflow:auto;padding:12px 12px 110px}
+.lh .th small{display:block;font-size:.72rem;font-weight:600;opacity:.92;margin-top:1px}
+.amtin{display:flex;align-items:center;gap:6px;flex:1;background:var(--inp);border:1px solid var(--cb);border-radius:12px;padding:4px 12px;font-size:1.625rem;font-weight:800}
+.amtin input{border:0;background:none;outline:0;color:inherit;font:inherit;width:100%;min-width:0;padding:6px 0}
 .hero{background:linear-gradient(180deg,var(--h2),var(--h1));color:var(--htx);padding:0 16px 16px;flex:none}
 .hero small{opacity:.85}.hero .bigamt{font-size:2rem;font-weight:900}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .acts button,.acts a{flex:1 1 40%;text-align:center;background:#ffffff1f;color:var(--htx);border:0;border-radius:10px;padding:8px;text-decoration:none;font-size:0.875rem;font-weight:700}
-.tbl{background:var(--card);border-radius:12px;overflow:hidden;border:1px solid var(--cb)}
+.tbl{background:var(--card);border-radius:12px;overflow:hidden;overflow:clip;border:1px solid var(--cb)}
 .tr,.th2{display:grid;grid-template-columns:1.7fr 1fr 1fr;gap:6px;padding:11px 12px;align-items:center;border-bottom:1px solid var(--line)}
 .th2{background:var(--thbg);font-size:0.75rem;font-weight:800;color:var(--mut);position:sticky;top:0}
 .th2 span:nth-child(n+2),.tr .c{text-align:right}
@@ -154,6 +157,7 @@ const T={
  pdfT:["हिसाब रिमाइंडर","Account Reminder"],pdfcust:["ग्राहक","Customer"],pdfdesc:["विवरण","Details"],pdfentries:["एंट्री-वार हिसाब","Entry-wise statement"],
  pdfpays:["जमा हुई रकम","Payments received"],pdfpay:["भुगतान करें","Make payment"],pdfscan:["QR स्कैन करके भुगतान करें","Scan the QR to pay"],pdfthanks:["धन्यवाद 🙏","Thank you 🙏"],pdfgave:["कुल दिया","Total given"],pdfgot:["कुल जमा","Total received"],
  stdt:["तारीख / विवरण","Date / Details"],stg:["दिया","Given"],stgot:["जमा","Received"],stbal:["बाकी","Balance"],sbget:["मिलेगा","To get"],sbgive:["देना","To give"],
+ calcT:["कैलकुलेटर","Calculator"],calcOk:["ठीक है","OK"],
  hello:["नमस्ते, कैसे हैं आप?","Hello, how are you?"],
  youget:["आपको मिलेगा","You'll Get"],yougive:["आपको देना है","You'll Give"],
  localnote:["🔒 आपका डेटा इस फ़ोन में सेव है। बैकअप लेते रहें।","🔒 Your data is saved on this phone. Keep taking backups."],
@@ -527,11 +531,11 @@ function buildCust(L){
  const _sl=entryStatus(p.id).list,stm={};_sl.forEach(q=>stm[q.g.id]=q);const bal=balOf(p.id),tx=DB.tx.filter(x=>x.pid===p.id).sort(cmpTx);
   let rb=0;const rows=tx.map(x=>{rb=r2(rb+(x.type==="gave"?num(x.amount):-num(x.amount)));return {x,rb}});
  const g=tx.filter(x=>x.type==="gave").reduce((s,x)=>s+num(x.amount),0),r=tx.filter(x=>x.type==="got").reduce((s,x)=>s+num(x.amount),0);
- L.el.innerHTML=`<div class="lh"><button class="ic" data-act="back">←</button><span class="th">${esc(p.name)}</span><button class="ic" data-act="delparty" data-id="${esc(p.id)}">🗑️</button></div>
- <div class="hero"><small>${bal>0?t("lblget"):bal<0?t("lblgive"):t("settled")}</small><div class="bigamt">${money(Math.abs(bal))}</div>${p.phone?`<small>📞 ${esc(p.phone)}</small>`:""}${p.note?`<br><small>${esc(p.note)}</small>`:""}
+ L.el.innerHTML=`<div class="lh"><button class="ic" data-act="back">←</button><span class="th">${esc(p.name)}<small>${bal>0?t("lblget"):bal<0?t("lblgive"):t("settled")}${bal?" "+money(Math.abs(bal)):""}</small></span><button class="ic" data-act="delparty" data-id="${esc(p.id)}">🗑️</button></div>
+ <div class="lb" style="padding:0 0 110px"><div class="hero"><small>${bal>0?t("lblget"):bal<0?t("lblgive"):t("settled")}</small><div class="bigamt">${money(Math.abs(bal))}</div>${p.phone?`<small>📞 ${esc(p.phone)}</small>`:""}${p.note?`<br><small>${esc(p.note)}</small>`:""}
  <div class="acts"><button data-act="wa" data-id="${esc(p.id)}">💬 ${t("wa")}</button><button data-act="sharepdf" data-id="${esc(p.id)}">📄 ${t("pdfbtn")}</button>${p.phone?`<a href="tel:${esc(p.phone)}">📞 ${t("call")}</a>`:""}<button data-act="editparty" data-id="${esc(p.id)}">✏️ ${t("edit")}</button></div></div>
- <div class="lb" style="padding-top:10px"><div class="tbl"><div class="th2 st"><span>${t("stdt")}</span><span>${t("stg")}</span><span>${t("stgot")}</span><span>${t("stbal")}</span></div>
- ${rows.length?rows.map(({x,rb})=>`<div class="tr st" data-act="${x.type==="gave"?"txdetail":"edittx"}" data-id="${esc(x.id)}"><div>${fmtRange(x)}${!x.date2&&fmtTime(x.at)?" · "+fmtTime(x.at):""}${x.note?`<small>${esc(x.note)}</small>`:""}${x.type==="gave"&&stm[x.id]?(stm[x.id].rem>0?`<small style="color:var(--bad);font-weight:700">${t("due")} ${money(stm[x.id].rem)}${stm[x.id].paid?" ("+t("paid")+" "+money(stm[x.id].paid)+")":""}</small>`:`<small style="color:var(--ok);font-weight:700">${t("fullpaid")}</small>`):""}</div><div class="c ${x.type==="gave"?"r":""}">${x.type==="gave"?money(x.amount):"-"}</div><div class="c ${x.type==="got"?"g":""}">${x.type==="got"?money(x.amount):"-"}</div><div class="c ${rb>0?"r":rb<0?"g":""}">${money(Math.abs(rb))}<small>${rb>0?t("sbget"):rb<0?t("sbgive"):""}</small></div></div>`).join("")+`<div class="tr st tot"><div>${t("total")}</div><div class="c r">${money(g)}</div><div class="c g">${money(r)}</div><div class="c ${bal>0?"r":bal<0?"g":""}">${money(Math.abs(bal))}<small>${bal>0?t("sbget"):bal<0?t("sbgive"):""}</small></div></div>`:`<div class="empty"><span>📖</span>${t("noentries")}</div>`}</div></div>
+ <div style="padding:10px 12px 0"><div class="tbl"><div class="th2 st"><span>${t("stdt")}</span><span>${t("stg")}</span><span>${t("stgot")}</span><span>${t("stbal")}</span></div>
+ ${rows.length?rows.map(({x,rb})=>`<div class="tr st" data-act="${x.type==="gave"?"txdetail":"edittx"}" data-id="${esc(x.id)}"><div>${fmtRange(x)}${!x.date2&&fmtTime(x.at)?" · "+fmtTime(x.at):""}${x.note?`<small>${esc(x.note)}</small>`:""}${x.type==="gave"&&stm[x.id]?(stm[x.id].rem>0?`<small style="color:var(--bad);font-weight:700">${t("due")} ${money(stm[x.id].rem)}${stm[x.id].paid?" ("+t("paid")+" "+money(stm[x.id].paid)+")":""}</small>`:`<small style="color:var(--ok);font-weight:700">${t("fullpaid")}</small>`):""}</div><div class="c ${x.type==="gave"?"r":""}">${x.type==="gave"?money(x.amount):"-"}</div><div class="c ${x.type==="got"?"g":""}">${x.type==="got"?money(x.amount):"-"}</div><div class="c ${rb>0?"r":rb<0?"g":""}">${money(Math.abs(rb))}<small>${rb>0?t("sbget"):rb<0?t("sbgive"):""}</small></div></div>`).join("")+`<div class="tr st tot"><div>${t("total")}</div><div class="c r">${money(g)}</div><div class="c g">${money(r)}</div><div class="c ${bal>0?"r":bal<0?"g":""}">${money(Math.abs(bal))}<small>${bal>0?t("sbget"):bal<0?t("sbgive"):""}</small></div></div>`:`<div class="empty"><span>📖</span>${t("noentries")}</div>`}</div></div></div>
  <div class="lbar"><button class="big red" data-act="newtx" data-p="${esc(p.id)}" data-t="gave">⬆ ${t("yougave")}</button><button class="big grn" data-act="newtx" data-p="${esc(p.id)}" data-t="got">⬇ ${t("yougot")}</button></div>`;
   const nb=L.el.querySelector(".lb");if(nb){if(osc===null)setTimeout(()=>{nb.scrollTop=nb.scrollHeight},0);else nb.scrollTop=osc}
 }
@@ -562,8 +566,7 @@ function txTitle(L){
 }
 function updTx(L){
  const e=L.el,v=txVal(L);
- e.querySelector(".ex").textContent=L.expr||"0";
- e.querySelector(".cres").textContent=v==null?"…":String(v);
+ const ai=e.querySelector(".f-amt");if(ai&&document.activeElement!==ai&&ai.value!==(L.expr||""))ai.value=L.expr||"";
  e.querySelector(".th").textContent=txTitle(L);
  const as=e.querySelector(".allocsum");if(as){let sm=0;e.querySelectorAll(".f-al").forEach(i=>{sm+=num(i.value)});as.textContent=t("alsum",money(sm),money(v||0));as.style.color=sm>(v||0)+0.001?"var(--bad)":""}
 }
@@ -580,15 +583,24 @@ function buildTx(L){
   const lst=entryStatus(L.cid,x?x.id:null).list.filter(q=>q.rem>0);
   if(lst.length)alh=`<div class="fc"><div class="hd" style="margin:0 0 4px"><label style="margin:0">${t("alloc")}</label><button type="button" class="sm" data-act="autoal">${t("autoal")}</button></div><div class="sub" style="margin-bottom:6px">${t("alhint")}</div>${lst.map(q=>`<div class="row" style="padding:6px 0"><div class="n"><b style="font-size:0.875rem">${fmtRange(q.g)}</b><div class="sub">${q.g.note?esc(q.g.note)+" • ":""}${t("due")} ${money(q.rem)}</div></div><input class="f-al" type="number" inputmode="decimal" min="0" step="any" data-id="${esc(q.g.id)}" data-rem="${q.rem}" placeholder="0" style="width:96px;text-align:right" value="${esc(L.al[q.g.id]||"")}"></div>`).join("")}<div class="sub allocsum" style="text-align:right;margin-top:4px"></div></div>`;
  }
- const rows=[["C","⌫","%","÷"],["7","8","9","×"],["4","5","6","−"],["1","2","3","+"],["0",".","="]];
  L.el.innerHTML=`<div class="lh ${gave?"red":"grn"}"><span style="width:40px">${x?`<button class="ic" data-act="deltx" data-id="${esc(x.id)}">🗑️</button>`:""}</span><span class="th"></span><button class="ic" data-act="back">✕</button></div>
- <div class="lb"><div class="fc"><label>${t("amount")}</label><div class="amt">₹ <span class="ex"></span></div></div>
+ <div class="lb"><div class="fc"><label>${t("amount")}</label><div style="display:flex;gap:8px;align-items:center"><div class="amtin">₹<input class="f-amt" type="text" inputmode="decimal" placeholder="0" autocomplete="off" value="${esc(L.expr)}"></div><button type="button" class="sm" data-act="opencalc" style="font-size:1.4rem;padding:10px 14px">🧮</button></div></div>
  <div class="fc"><label>${t("noteopt")}</label><input class="f-note" placeholder="${t("addnote")}" value="${esc(L.note)}"></div>
  <div class="fc"><div style="display:flex;gap:12px"><div style="flex:1"><label>${t("datefrom")}</label><input class="f-date" type="date" value="${esc(L.date)}"></div><div style="flex:1"><label>${t("dateto")}</label><input class="f-date2" type="date" value="${esc(L.date2||"")}"></div></div></div>
- ${alh}
- <div class="calc"><div class="cres"></div><div class="keys">${rows.map(r=>r.map(k=>`<button type="button" data-act="key" data-k="${k}" class="${k==="0"?"z":ops.includes(k)||k==="="?"op":(k==="C"||k==="⌫"||k==="%")?"fn":""}">${k}</button>`).join("")).join("")}</div></div></div>
+ ${alh}</div>
  <div class="lbar"><button class="big ${gave?"red":"grn"}" data-act="savetx">${t("savetx")}</button></div>`;
  updTx(L);
+ if(!x&&!L.expr){const ai=L.el.querySelector(".f-amt");if(ai)setTimeout(()=>ai.focus(),120)}
+}
+function updCalc(L){const e=L.el,v=calcEval(strip(L.expr));e.querySelector(".ex").textContent=L.expr||"0";e.querySelector(".cres").textContent=v==null?"…":String(v)}
+function buildCalc(L){
+ if(L.expr===undefined)L.expr=(L.P&&L.P.expr)||"";
+ const rows=[["C","⌫","%","÷"],["7","8","9","×"],["4","5","6","−"],["1","2","3","+"],["0",".","="]];
+ L.el.innerHTML=`<div class="dlg"><div class="dh"><b>🧮 ${t("calcT")}</b><button class="mini" data-act="back">✕</button></div>
+ <div class="amt" style="margin-bottom:6px">₹ <span class="ex"></span></div>
+ <div class="calc"><div class="cres"></div><div class="keys">${rows.map(r=>r.map(k=>`<button type="button" data-act="key" data-k="${k}" class="${k==="0"?"z":ops.includes(k)||k==="="?"op":(k==="C"||k==="⌫"||k==="%")?"fn":""}">${k}</button>`).join("")).join("")}</div></div>
+ <button class="big" style="margin-top:12px;width:100%" data-act="calcok">${t("calcOk")}</button></div>`;
+ updCalc(L);
 }
 /* ---------- खर्च / आय फ़ॉर्म ---------- */
 function buildExp(L){
@@ -646,6 +658,14 @@ const ACT={
  etog(el){S.etype=el.dataset.id;render()},
  lang(){LANG=LANG==="hi"?"en":"hi";localStorage.setItem("bk_lang",LANG);render()},
  back(){back()},
+ opencalc(el){const P=layerOf(el);if(!P)return;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();push("calc",{dlg:true,sheet:true,P,build:buildCalc})},
+ calcok(el){
+  const L=layerOf(el),v=calcEval(strip(L.expr));
+  if(v==null||v<0){toast(t("badamt"));return}
+  const P=L.P;P.expr=v?String(v):"";
+  const i=P.el.querySelector(".f-amt");if(i)i.value=P.expr;
+  updTx(P);back();
+ },
  txdetail(el){push("txd",{id:el.dataset.id,dlg:true,sheet:true,build:buildTxd,refresh:buildTxd})},
  txedit(el){push("tx",{txid:el.dataset.id,build:buildTx},true)},
  paythis(el){const x=DB.tx.find(a=>a.id===el.dataset.id);if(!x)return;push("tx",{cid:x.pid,type:"got",pre:x.id,build:buildTx},true)},
@@ -705,7 +725,7 @@ const ACT={
   else if(k==="%"){if(!e||/[+−×÷%.]$/.test(e))return;e+="%"}
   else if(k==="."){const seg=e.split(/[+−×÷]/).pop();if(seg.includes("."))return;e+=seg===""?"0.":"."}
   else e+=k;
-  L.expr=e;updTx(L);
+  L.expr=e;(L.P?updCalc:updTx)(L);
  },
  savetx(el){
   const L=layerOf(el),v=txVal(L);
@@ -837,6 +857,7 @@ document.addEventListener("click",e=>{
  const f=ACT[el.dataset.act];if(f){e.preventDefault();f(el,e)}
 });
 document.addEventListener("input",e=>{
+ if(e.target.classList&&e.target.classList.contains("f-amt")){const L=layerOf(e.target);if(L){const c=e.target.value.replace(/[^0-9.]/g,"");if(c!==e.target.value)e.target.value=c;L.expr=c;updTx(L)}}
  if(e.target.classList&&e.target.classList.contains("f-al")){const L=layerOf(e.target);if(L)updTx(L)}
  if(e.target.id==="q"){S.q=e.target.value;const l=$("plist");if(l)l.innerHTML=listHtml()}
 });
