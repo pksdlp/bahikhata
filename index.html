@@ -460,10 +460,7 @@ function txRow(x){
  return `<div class="row" data-act="edittx" data-id="${esc(x.id)}"><div class="av" style="width:38px;height:38px;font-size:1rem">${esc(nm.trim().charAt(0).toUpperCase())}</div><div class="n"><b>${esc(nm)}</b><div class="sub">${fmtRange(x)}${x.note?" • "+esc(x.note):""}</div></div><div class="v" style="color:${g?"var(--bad)":"var(--ok)"}">${g?"⬆":"⬇"} ${money(x.amount)}<div class="sub" style="font-weight:600">${g?t("yougave"):t("yougot")}</div></div></div>`;
 }
 function homeHtml(){
- const rec=sortTx(DB.tx).slice(0,8);
- return `<div class="qa"><button data-act="newentry"><span>➕</span>${t("newentry")}</button><button data-act="allhisab"><span>📖</span>${t("allhisab")}</button><button data-act="custlist"><span>👥</span>${t("custlist")}</button><button data-act="report"><span>📊</span>${t("report")}</button></div>
- <div class="hd"><b>${t("recent")}</b>${DB.tx.length>8?`<button class="sm" data-act="allhisab">${t("viewall")}</button>`:""}</div>
- <div class="card">${rec.length?rec.map(txRow).join(""):empty("📖",t("norecent"))}</div>`;
+ return `<div class="qa"><button data-act="newentry"><span>➕</span>${t("newentry")}</button><button data-act="allhisab"><span>📖</span>${t("allhisab")}</button><button data-act="custlist"><span>👥</span>${t("custlist")}</button><button data-act="report"><span>📊</span>${t("report")}</button></div>`;
 }
 function buildPick(L){
  const ps=parties().sort((a,b)=>String(b.last).localeCompare(String(a.last))||String(a.name).localeCompare(String(b.name)));
