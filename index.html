@@ -185,7 +185,10 @@ const T={
  stdt:["तारीख / विवरण","Date / Details"],stg:["दिया","Given"],stgot:["जमा","Received"],stbal:["बाकी","Balance"],sbget:["मिलेगा","To get"],sbgive:["देना","To give"],
  calcT:["कैलकुलेटर","Calculator"],calcOk:["ठीक है","OK"],
  hello:["नमस्ते, कैसे हैं आप?","Hello, how are you?"],
- bizdef:["पंडित जी","Pandit Ji"],bizsub:["चाय एवं कॉफी स्टॉल सर्विस","Tea & Coffee Stall Service"],setting:["सेटिंग","Settings"],backsync:["बैकअप / सिंक","Backup / Sync"],
+ bizdef:["पंडित जी","Pandit Ji"],
+ ppay:["PhonePe / Paytm नंबर","PhonePe / Paytm number"],pdfphone:["PhonePe / Paytm","PhonePe / Paytm"],
+ myprofs:["मेरी दुकान / फर्म","My shops / firms"],newprof:["➕ नई दुकान / फर्म जोड़ें","➕ Add new shop / firm"],delprof:["🗑 यह प्रोफाइल हटाएँ","🗑 Delete this profile"],
+ delprofq:["यह दुकान/फर्म प्रोफाइल हटाएँ? (ग्राहक और हिसाब नहीं हटेंगे)","Delete this shop/firm profile? (Customers and records stay)"],noname:["(नाम नहीं)","(no name)"],editprof:["✏️ प्रोफाइल संपादित करें","✏️ Edit profile"],bizsub:["चाय एवं कॉफी स्टॉल सर्विस","Tea & Coffee Stall Service"],setting:["सेटिंग","Settings"],backsync:["बैकअप / सिंक","Backup / Sync"],
  cloudT:["Cloud Sync","Cloud Sync"],cloudst:["स्थिति: Google / Firebase इस ऐप में जुड़ा नहीं है। अभी कोई क्लाउड सिंक नहीं हो रहा।","Status: Google / Firebase is not connected in this app. No cloud sync is happening."],
  lastsync:["अंतिम सफल सिंक: —","Last successful sync: —"],lastbk:["अंतिम बैकअप (इस फ़ोन से डाउनलोड): {0}","Last backup downloaded: {0}"],nobk:["अभी तक नहीं","None yet"],
  youget:["आपको मिलेगा","You'll Get"],yougive:["आपको देना है","You'll Give"],
@@ -249,7 +252,7 @@ const DEFC=[
 const defCats=()=>DEFC.map(c=>({id:c[0],type:c[1],name:{hi:c[2],en:c[3]},color:c[4]}));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function migrate(o){
- const d={biz:(o.biz&&o.biz!=="बही खाता")?o.biz:"",prof:(o.prof&&typeof o.prof==="object")?o.prof:{},parties:o.parties||[],tx:o.tx||[],cash:[],cats:Array.isArray(o.cats)&&o.cats.length?o.cats:defCats()};
+ const d={biz:(o.biz&&o.biz!=="बही खाता")?o.biz:"",prof:(o.prof&&typeof o.prof==="object")?o.prof:{},profs:Array.isArray(o.profs)?o.profs:undefined,activeProf:o.activeProf,parties:o.parties||[],tx:o.tx||[],cash:[],cats:Array.isArray(o.cats)&&o.cats.length?o.cats:defCats()};
  (o.cash||[]).forEach(c=>{
   let id=c.cat;
   if(!d.cats.find(x=>x.id===id)){
@@ -267,7 +270,14 @@ function load(){
  return {biz:"",parties:[],tx:[],cash:[],cats:defCats()};
 }
 let DB=load();if(!DB.prof)DB.prof={};
-function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast(t("storefull"))}}
+function ensureProfs(){
+ if(!Array.isArray(DB.profs)||!DB.profs.length){DB.profs=[{id:"p_main",biz:DB.biz||"",prof:DB.prof||{}}];DB.activeProf="p_main"}
+ if(!DB.profs.find(x=>x.id===DB.activeProf))DB.activeProf=DB.profs[0].id;
+}
+function syncActive(){const a=(DB.profs||[]).find(x=>x.id===DB.activeProf);if(a){a.biz=DB.biz||"";a.prof=DB.prof||{}}}
+function switchProf(id){syncActive();const n=DB.profs.find(x=>x.id===id);if(!n)return;DB.biz=n.biz||"";DB.prof=n.prof||{};DB.activeProf=id}
+ensureProfs();
+function save(){try{syncActive();localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast(t("storefull"))}}
 /* ---------- सहायक ---------- */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -333,7 +343,7 @@ function render(){
  let h;
  if(S.tab==="home"){
   const pr=DB.prof||{};
-  h=`<div class="top home"><div class="brand"><div class="logo">${pr.logo?`<img src="${pr.logo}" alt="">`:"श्री"}</div><div class="bn"><b>${esc(DB.biz||t("bizdef"))}</b><small>${t("bizsub")}</small></div></div><button class="ic" data-act="lang">${LANG==="hi"?"EN":"हि"}</button><button class="ic sv" data-act="settings" aria-label="${t("setting")}">${IC.gear}</button></div>${seg}`;
+  h=`<div class="top home"><div class="brand" data-act="profpick" style="cursor:pointer"><div class="logo">${pr.logo?`<img src="${pr.logo}" alt="">`:"श्री"}</div><div class="bn"><b>${esc(DB.biz||t("bizdef"))}</b><small>${t("bizsub")}</small></div>${DB.profs.length>1?"<span style=\"color:var(--acc)\">▾</span>":""}</div><button class="ic" data-act="lang">${LANG==="hi"?"EN":"हि"}</button><button class="ic sv" data-act="settings" aria-label="${t("setting")}">${IC.gear}</button></div>${seg}`;
  }else{
   h=`<div class="top">${seg}<button class="ic" data-act="lang">${LANG==="hi"?"EN":"हि"}</button><button class="ic" data-act="menu">⋮</button></div>`;
  }
@@ -392,17 +402,20 @@ function buildTxd(L){
  <div style="display:flex;gap:8px;margin-top:6px"><button class="sm" data-act="txedit" data-id="${esc(x.id)}">✏️ ${t("edit")}</button>${q.rem>0?`<button class="pri" style="flex:1" data-act="paythis" data-id="${esc(x.id)}">${t("paythis")}</button>`:`<span class="sub" style="flex:1;align-self:center;text-align:right">${t("fullpaid")}</span>`}</div></div>`;
 }
 function imgToData(file,max,type){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));const g=c.getContext("2d");if(type==="jpeg"){g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height)}g.drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/"+type,.9))};im.onerror=rej;im.src=fr.result};fr.onerror=rej;fr.readAsDataURL(file)})}
-function syncProf(L){const e=L.el,v=c=>{const i=e.querySelector(c);return i?i.value:""};L.name=v(".f-pn");L.phone=v(".f-pp");L.addr=v(".f-pa");L.upi=v(".f-pu")}
+function syncProf(L){const e=L.el,v=c=>{const i=e.querySelector(c);return i?i.value:""};L.name=v(".f-pn");L.phone=v(".f-pp");L.addr=v(".f-pa");L.upi=v(".f-pu");L.pnum=v(".f-pm")}
+function commitProf(L){syncProf(L);const nm=L.name.trim();DB.biz=nm;DB.prof={name:nm,phone:L.phone.trim(),addr:L.addr.trim(),upi:L.upi.trim(),pnum:(L.pnum||"").trim(),logo:L.logo||"",qr:L.qr||""};save()}
 function buildProfile(L){
  const pr=DB.prof||{};
- if(!L.init){L.init=1;L.name=DB.biz||pr.name||"";L.phone=pr.phone||"";L.addr=pr.addr||"";L.upi=pr.upi||"";L.logo=pr.logo||"";L.qr=pr.qr||""}
+ if(!L.init){L.init=1;L.name=DB.biz||pr.name||"";L.phone=pr.phone||"";L.addr=pr.addr||"";L.upi=pr.upi||"";L.pnum=pr.pnum||"";L.logo=pr.logo||"";L.qr=pr.qr||""}
  const imgBox=(k,lab,big)=>`<div class="fc"><label>${lab}</label><div style="display:flex;align-items:center;gap:12px">${L[k]?`<img src="${L[k]}" style="width:${big?150:72}px;height:${big?150:72}px;${big?"border-radius:10px;object-fit:contain;":"border-radius:50%;object-fit:cover;"}background:#fff;border:1px solid var(--line)">`:`<div class="av" style="width:${big?150:72}px;height:${big?150:72}px;font-size:1.875rem;${big?"border-radius:10px":""}">${big?"▦":"🏪"}</div>`}<div style="display:flex;flex-direction:column;gap:8px"><button type="button" class="sm" data-act="pickimg" data-k="${k}">📷 ${t("upload")}</button>${L[k]?`<button type="button" class="sm" data-act="rmimg" data-k="${k}">🗑️ ${t("del")}</button>`:""}</div></div><input type="file" accept="image/*" class="f-img" data-k="${k}" hidden></div>`;
  L.el.innerHTML=`<div class="lh"><button class="ic" data-act="back">←</button><span class="th">${t("profT")}</span><span style="width:40px"></span></div>
- <div class="lb"><div class="fc"><label>${t("pname2")}</label><input class="f-pn" value="${esc(L.name)}" autocomplete="off"></div>
+ <div class="lb"><div class="fc"><label>${t("myprofs")}</label><div style="display:flex;flex-wrap:wrap;gap:8px">${(DB.profs||[]).map(x=>`<button type="button" class="sm" data-act="pswitch" data-id="${esc(x.id)}" style="${x.id===DB.activeProf?"background:var(--pbg);color:var(--onp);font-weight:800":""}">${esc(x.biz||t("noname"))}</button>`).join("")}<button type="button" class="sm" data-act="paddnew">${t("newprof")}</button></div></div>
+ <div class="fc"><label>${t("pname2")}</label><input class="f-pn" value="${esc(L.name)}" autocomplete="off"></div>
  <div class="fc"><label>${t("pphone")}</label><input class="f-pp" type="tel" inputmode="tel" value="${esc(L.phone)}"></div>
  <div class="fc"><label>${t("paddr")}</label><input class="f-pa" value="${esc(L.addr)}"></div>
  <div class="fc"><label>${t("pupi")}</label><input class="f-pu" value="${esc(L.upi)}" autocapitalize="off" autocomplete="off"></div>
- ${imgBox("logo",t("plogo"),false)}${imgBox("qr",t("pqr"),true)}</div>
+ <div class="fc"><label>${t("ppay")}</label><input class="f-pm" type="tel" inputmode="tel" value="${esc(L.pnum||"")}"></div>
+ ${imgBox("logo",t("plogo"),false)}${imgBox("qr",t("pqr"),true)}${(DB.profs||[]).length>1?`<button type="button" class="mi" data-act="pdel" style="color:var(--bad)">${t("delprof")}</button>`:""}</div>
  <div class="lbar"><button class="big" data-act="saveprof">${t("save")}</button></div>`;
 }
 /* ---------- PDF रिमाइंडर (कैनवस → PDF) ---------- */
@@ -434,6 +447,10 @@ async function reminderPdf(pid){
  const np=()=>{c=document.createElement("canvas");c.width=W;c.height=H;g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,W,H);g.textBaseline="top";pages.push(c);y=M};
  const tx=(s,px,xx,col,b,al)=>{g.font=(b?"700 ":"400 ")+px+"px "+F;g.fillStyle=col||"#222";g.textAlign=al||"left";g.fillText(String(s),xx,y)};
  const fit=(s,px,w)=>{g.font="400 "+px+"px "+F;s=String(s||"");if(g.measureText(s).width<=w)return s;while(s.length>1&&g.measureText(s+"…").width>w)s=s.slice(0,-1);return s+"…"};
+ const wrap=(s,px,w,b)=>{g.font=(b?"700 ":"400 ")+px+"px "+F;s=String(s||"").replace(/\s+/g," ").trim();if(!s)return[""];const out=[];let cur="";
+  const push=wd=>{if(g.measureText(wd).width<=w){cur=wd;return}let part="";for(const ch of wd){if(g.measureText(part+ch).width>w&&part){out.push(part);part=ch}else part+=ch}cur=part};
+  s.split(" ").forEach(wd=>{const tr=cur?cur+" "+wd:wd;if(g.measureText(tr).width<=w)cur=tr;else{if(cur)out.push(cur);cur="";push(wd)}});
+  if(cur)out.push(cur);return out};
  const drawFit=(im,xx,yy,bw,bh)=>{const k=Math.min(bw/im.width,bh/im.height),w=im.width*k,h=im.height*k;g.drawImage(im,xx+(bw-w)/2,yy+(bh-h)/2,w,h)};
  const all=DB.tx.filter(x=>x.pid===pid),G=r2(all.filter(x=>x.type==="gave").reduce((a,x)=>a+num(x.amount),0)),RV=r2(all.filter(x=>x.type==="got").reduce((a,x)=>a+num(x.amount),0)),bal=r2(G-RV);
  np();
@@ -458,11 +475,13 @@ async function reminderPdf(pid){
   tx(t("pdfentries"),30,M,"#111",1);y+=48;
   head(t("date"),t("pdfdesc"),t("amount"),[t("paid"),t("due")]);
   st.forEach(q=>{
-   if(room(60)){head(t("date"),t("pdfdesc"),t("amount"),[t("paid"),t("due")])}
+   const ls=wrap(q.g.note,22,330),rh=Math.max(56,28+ls.length*30);
+   if(room(rh)){head(t("date"),t("pdfdesc"),t("amount"),[t("paid"),t("due")])}
    const sv=y;y=sv+14;
-   tx(fmtRange(q.g),22,cols.d,"#222");tx(fit(q.g.note,22,300),22,cols.n,"#555");tx(money(q.amt),22,cols.a,"#222",0,"right");tx(q.paid?money(q.paid):"-",22,cols.p,"#1f8a43",0,"right");
+   tx(fmtRange(q.g),22,cols.d,"#222");tx(money(q.amt),22,cols.a,"#222",0,"right");tx(q.paid?money(q.paid):"-",22,cols.p,"#1f8a43",0,"right");
    tx(q.rem>0?money(q.rem):"✔",22,cols.r,q.rem>0?"#d32f2f":"#1f8a43",1,"right");
-   y=sv+56;line();
+   ls.forEach((l,i)=>{y=sv+14+i*30;tx(l,22,cols.n,"#555")});
+   y=sv+rh;line();
   });
   y+=30;
  }
@@ -472,22 +491,26 @@ async function reminderPdf(pid){
   tx(t("pdfpays"),30,M,"#111",1);y+=48;
   head(t("date"),t("pdfdesc"),t("amount"),null);
   gots.forEach(r=>{
-   if(room(60)){head(t("date"),t("pdfdesc"),t("amount"),null)}
-   const sv=y;y=sv+14;tx(fmtRange(r),22,cols.d,"#222");tx(fit(r.note,22,360),22,cols.n,"#555");tx(money(r.amount),22,cols.a,"#1f8a43",1,"right");y=sv+56;line();
+   const ls=wrap(r.note,22,360),rh=Math.max(56,28+ls.length*30);
+   if(room(rh)){head(t("date"),t("pdfdesc"),t("amount"),null)}
+   const sv=y;y=sv+14;tx(fmtRange(r),22,cols.d,"#222");tx(money(r.amount),22,cols.a,"#1f8a43",1,"right");
+   ls.forEach((l,i)=>{y=sv+14+i*30;tx(l,22,cols.n,"#555")});
+   y=sv+rh;line();
   });
   y+=30;
  }
- if(qr||pr.upi){
-  room(qr?420:170);
+ if(qr||pr.upi||pr.pnum){
+  room(qr?420:120+60*((pr.upi?1:0)+(pr.pnum?1:0)+(bal>0?1:0)));
   g.fillStyle="#f1cdc7";g.fillRect(M,y,R-M,3);y+=24;
   tx(t("pdfpay"),36,M,"#b71c1c",1);y+=64;
   const sv=y;
   if(qr){g.strokeStyle="#ccc";g.lineWidth=2;g.strokeRect(M,sv,330,330);drawFit(qr,M+5,sv+5,320,320)}
-  const tx0=qr?M+370:M;
-  y=sv+10;tx(t("pdfscan"),30,tx0,"#111",1);
-  if(pr.upi){y=sv+70;tx("UPI: "+pr.upi,30,tx0,"#222")}
-  if(bal>0){y=sv+130;tx(t("pending")+": "+money(bal),38,tx0,"#d32f2f",1)}
-  y=sv+(qr?350:100);
+  const tx0=qr?M+370:M;let ly=sv+10;
+  if(qr){y=ly;tx(t("pdfscan"),30,tx0,"#111",1);ly=sv+70}
+  if(pr.upi){y=ly;tx("UPI: "+pr.upi,30,tx0,"#222");ly+=60}
+  if(pr.pnum){y=ly;tx(t("pdfphone")+": ",30,tx0,"#222");g.font="700 30px "+F;const lw=g.measureText(t("pdfphone")+": ").width;tx(pr.pnum,34,tx0+lw,"#111",1);ly+=60}
+  if(bal>0){y=ly;tx(t("pending")+": "+money(bal),38,tx0,"#d32f2f",1);ly+=60}
+  y=qr?sv+350:ly+10;
  }
  room(60);y+=10;tx(t("pdfthanks"),28,M,"#555");
  const jp=pages.map(cv=>{const d=cv.toDataURL("image/jpeg",.85),b=atob(d.split(",")[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return {bytes:u,w:W,h:H}});
@@ -497,6 +520,7 @@ const waMsg=p=>{
  const b=DB.biz||"",amt=money(Math.abs(p.bal));
  let msg=p.bal>0?t("waget",p.name,b,amt):p.bal<0?t("wagive",p.name,b,amt):t("waok",p.name,b);
  const up=(DB.prof&&DB.prof.upi)||"";if(up&&p.bal>0)msg+="\nUPI: "+up;
+ const pn=(DB.prof&&DB.prof.pnum)||"";if(pn&&p.bal>0)msg+="\nPhonePe / Paytm: "+pn;
  return msg;
 };
 /* ---------- होम स्क्रीन ---------- */
@@ -725,7 +749,19 @@ const ACT={
  profile(){closeMenu();push("profile",{build:buildProfile})},
  pickimg(el){const L=layerOf(el),i=L.el.querySelector('.f-img[data-k="'+el.dataset.k+'"]');if(i)i.click()},
  rmimg(el){const L=layerOf(el);syncProf(L);L[el.dataset.k]="";buildProfile(L)},
- saveprof(el){const L=layerOf(el);syncProf(L);const nm=L.name.trim();DB.biz=nm;DB.prof={name:nm,phone:L.phone.trim(),addr:L.addr.trim(),upi:L.upi.trim(),logo:L.logo||"",qr:L.qr||""};save();back();render();toast(t("saved"))},
+ saveprof(el){const L=layerOf(el);commitProf(L);back();render();toast(t("saved"))},
+ pswitch(el){const L=layerOf(el);commitProf(L);switchProf(el.dataset.id);save();L.init=0;buildProfile(L);render()},
+ paddnew(el){const L=layerOf(el);commitProf(L);const id="p_"+uid();DB.profs.push({id,biz:"",prof:{}});switchProf(id);save();L.init=0;buildProfile(L);render()},
+ pdel(el){const L=layerOf(el);if(DB.profs.length<2||!confirm(t("delprofq")))return;DB.profs=DB.profs.filter(x=>x.id!==DB.activeProf);switchProf(DB.profs[0].id);save();L.init=0;buildProfile(L);render()},
+ profpick(){
+  push("profpick",{dlg:true,sheet:true,build(L){
+   L.el.innerHTML=`<div class="dlg"><div class="dh"><b>${t("myprofs")}</b><button class="mini" data-act="back">✕</button></div>
+   ${DB.profs.map(x=>`<button class="mi" data-act="pswitch2" data-id="${esc(x.id)}" style="${x.id===DB.activeProf?"border-color:var(--acc);color:var(--ptxt);font-weight:800":""}">${x.id===DB.activeProf?"✔ ":""}${esc(x.biz||t("noname"))}</button>`).join("")}
+   <button class="mi" data-act="profile2">${t("editprof")}</button></div>`;
+  }});
+ },
+ pswitch2(el){switchProf(el.dataset.id);save();back();render()},
+ profile2(){back();push("profile",{build:buildProfile})},
  async sharepdf(el){
   const id=el.dataset.id,p=parties().find(x=>x.id===id);if(!p)return;
   toast(t("pdfmaking"));
@@ -938,7 +974,7 @@ $("imp").addEventListener("change",e=>{
  r.onload=()=>{try{
   const d=JSON.parse(r.result);if(!d||!Array.isArray(d.parties)||!Array.isArray(d.tx)||!Array.isArray(d.cash))throw 0;
   if(!confirm(t("restoreq")))return;
-  DB=migrate(d);save();render();toast(t("restored"));
+  DB=migrate(d);if(!DB.prof)DB.prof={};ensureProfs();save();render();toast(t("restored"));
  }catch(x){toast(t("badfile"))}};
  r.readAsText(f);e.target.value="";
 });
